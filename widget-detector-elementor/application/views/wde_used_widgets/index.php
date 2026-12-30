@@ -3,7 +3,7 @@
 <div class="wrap wde-wrap">
 
     <h1 class="wp-heading-inline"><?php echo __('Used Elementor Widgets', 'w-d-e'); ?>
-    <a href="<?php echo admin_url($export_url); ?>" class="export_csv page-title-action <?php if ( !function_exists('wdep_fs') || !wdep_fs()->is_plan_or_trial('widgetdetectorelementorpropro') ) echo 'wde-pro'; ?>"><span class="dashicons dashicons-download"></span>&nbsp;&nbsp;<?php echo __('Export CSV','w-d-e')?></a></h1>
+    <a href="<?php echo esc_url( admin_url( $export_url ) ); ?>" class="export_csv page-title-action <?php if ( !function_exists('wdep_fs') || !wdep_fs()->is_plan_or_trial('widgetdetectorelementorpropro') ) echo 'wde-pro'; ?>"><span class="dashicons dashicons-download"></span>&nbsp;&nbsp;<?php echo __('Export CSV','w-d-e')?></a></h1>
     <br /><br />
 
     <ul class="subsubsub">
@@ -24,7 +24,7 @@
         <fieldset class="metabox-prefs wde_show_more">
             <legend><strong><?php echo __('EL Widget Categories (Will filter widgets, show all posts)', 'w-d-e'); ?></strong></legend>
             <?php foreach ($widget_categories as $category_key => $category_name) : ?>
-                <label style="<?php echo isset($category_colors[$category_key])?'color:'.$category_colors[$category_key].';':'';  ?>"><input class="hide-column-tog" name="show_categories[]" type="checkbox" id="cat_<?php echo $category_key; ?>" value="<?php echo $category_key; ?>" <?php echo in_array($category_key, $show_categories) ? 'checked' : ''; ?>><?php echo esc_html($category_name); ?></label>
+                <label style="<?php echo isset($category_colors[$category_key]) ? 'color:' . esc_attr( $category_colors[$category_key] ) . ';' : ''; ?>"><input class="hide-column-tog" name="show_categories[]" type="checkbox" id="cat_<?php echo esc_attr( $category_key ); ?>" value="<?php echo esc_attr( $category_key ); ?>" <?php echo in_array($category_key, $show_categories) ? 'checked' : ''; ?>><?php echo esc_html($category_name); ?></label>
             <?php endforeach; ?>
         </fieldset>
         <fieldset class="metabox-prefs wde_show_more">
@@ -42,7 +42,7 @@
                         $category_key = $categories[0];
 
                 ?>
-                    <label style="<?php echo isset($category_colors[$category_key])?'color:'.$category_colors[$category_key].';':'';  ?>"><input class="hide-column-tog" name="show_widgets[]" type="checkbox" id="wid_<?php echo $widget_key; ?>" value="<?php echo $widget_key; ?>" <?php echo in_array($widget_key, $show_widgets) ? 'checked' : ''; ?>><?php echo esc_html($widget_title); ?></label>
+                    <label style="<?php echo isset($category_colors[$category_key]) ? 'color:' . esc_attr( $category_colors[$category_key] ) . ';' : ''; ?>"><input class="hide-column-tog" name="show_widgets[]" type="checkbox" id="wid_<?php echo esc_attr( $widget_key ); ?>" value="<?php echo esc_attr( $widget_key ); ?>" <?php echo in_array($widget_key, $show_widgets) ? 'checked' : ''; ?>><?php echo esc_html($widget_title); ?></label>
                 <?php endif; ?>
             <?php endforeach; ?>
         </fieldset>
@@ -53,7 +53,7 @@
 
 
                 ?>
-                    <label style=""><input class="hide-column-tog" name="show_post_types[]" type="checkbox" id="pt_<?php echo $post_type_name; ?>" value="<?php echo $post_type_name; ?>" <?php echo in_array($post_type_name, $show_post_types) ? 'checked' : ''; ?>><?php echo esc_html($post_type_label).', '.esc_html($post_type_name); ?></label>
+                    <label style=""><input class="hide-column-tog" name="show_post_types[]" type="checkbox" id="pt_<?php echo esc_attr( $post_type_name ); ?>" value="<?php echo esc_attr( $post_type_name ); ?>" <?php echo in_array($post_type_name, $show_post_types) ? 'checked' : ''; ?>><?php echo esc_html($post_type_label).', '.esc_html($post_type_name); ?></label>
                 <?php endif; ?>
             <?php endforeach; ?>
         </fieldset>
@@ -92,8 +92,8 @@
 
     ?>
 
-        <h2><?php echo $page->post_title; ?> #<?php echo $page->ID; ?>, 
-        <?php echo $page->post_type; ?><?php if (count($widgets_list) == 0) : ?> - <?php echo __('Widgets not found', 'w-d-e'); ?><?php endif; ?></h2>
+        <h2><?php echo esc_html( $page->post_title ); ?> #<?php echo absint( $page->ID ); ?>, 
+        <?php echo esc_html( $page->post_type ); ?><?php if (count($widgets_list) == 0) : ?> - <?php echo __('Widgets not found', 'w-d-e'); ?><?php endif; ?></h2>
 
         <?php if (count($widgets_list) > 0) : 
             
@@ -147,7 +147,7 @@
 
                         <td>
                             <?php if (isset($categories[0]) && isset($widget)) : ?>
-                                <?php echo $categories[0]; ?>
+                                <?php echo esc_html( $categories[0] ); ?>
                             <?php endif; ?>
                         </td>
 
@@ -166,27 +166,27 @@
                             }
                             else
                             {
-                                echo __('Widget missing', 'w-d-e');
+                                echo esc_html__( 'Widget missing', 'w-d-e' );
                             }
                             ?>
                         </td>
 
                         <td>
                             <?php if (isset($widget) && is_object($widget)) : ?>    
-                            <?php echo $widget->get_name(); ?>
+                            <?php echo esc_html( $widget->get_name() ); ?>
                             <?php elseif (isset($widget) && is_array($widget)) : ?> 
-                            <?php echo $widget['key']; ?>
+                            <?php echo esc_html( $widget['key'] ); ?>
                             <?php endif; ?>
                         </td>
 
                         <td>
                             <?php if (isset($widget) && is_object($widget)) : ?>
-                                <i class="<?php echo $widget->get_icon(); ?>"></i>
+                                <i class="<?php echo esc_attr( function_exists( 'wde_is_safe_css_class' ) ? wde_is_safe_css_class( $widget->get_icon() ) : $widget->get_icon() ); ?>"></i>
                             <?php endif; ?>
                         </td>
 
                         <td>
-                            <?php echo $plugin_name; ?>
+                            <?php echo esc_html( $plugin_name ); ?>
                         </td>
 
                     </tr>

@@ -118,18 +118,49 @@ class Widget_Detector_Elementor_Admin {
 	{
 		global $Winter_MVC;
 
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( '', 403 );
+		}
+
 		$page = '';
 		$function = '';
 
-		if(isset($_GET['page']))$page = wmvc_xss_clean($_GET['page']);
-		if(isset($_GET['function']))$function = wmvc_xss_clean($_GET['function']);
+		if ( isset( $_GET['page'] ) ) {
+			$page = sanitize_key( wp_unslash( $_GET['page'] ) );
+		}
+		if ( isset( $_GET['function'] ) ) {
+			$function = sanitize_key( wp_unslash( $_GET['function'] ) );
+		}
 
-		if(isset($_POST['page']))$page = wmvc_xss_clean($_POST['page']);
-		if(isset($_POST['function']))$function = wmvc_xss_clean($_POST['function']);
+		if ( isset( $_POST['page'] ) ) {
+			$page = sanitize_key( wp_unslash( $_POST['page'] ) );
+		}
+		if ( isset( $_POST['function'] ) ) {
+			$function = sanitize_key( wp_unslash( $_POST['function'] ) );
+		}
+
+		/**
+		 * Only explicitly allowlisted AJAX controller methods may be invoked.
+		 * Admin page controllers must not be reachable via admin-ajax.php.
+		 */
+		$allowed_ajax_actions = array(
+			'wde_ajax' => array(
+				'hidder_el',
+				'unregister_el',
+				'sync_plugins',
+			),
+		);
+
+		if ( empty( $page ) || empty( $function )
+			|| ! isset( $allowed_ajax_actions[ $page ] )
+			|| ! in_array( $function, $allowed_ajax_actions[ $page ], true ) ) {
+			wp_die( '', 403 );
+		}
 
 		$Winter_MVC = new MVC_Loader(plugin_dir_path( __FILE__ ).'../');
 		$Winter_MVC->load_helper('basic');
-		$Winter_MVC->load_controller($page, $function, array());
+		$Winter_MVC->load_helper('security');
+		$Winter_MVC->load_controller( $page, $function, array(), $allowed_ajax_actions[ $page ] );
 	}
 
     /**
@@ -138,15 +169,48 @@ class Widget_Detector_Elementor_Admin {
 	public function admin_page_display() {
 		global $Winter_MVC, $submenu, $menu;
 
-		$page = '';
-        $function = '';
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( '', 403 );
+		}
 
-		if(isset($_GET['page']))$page = wmvc_xss_clean($_GET['page']);
-		if(isset($_GET['function']))$function = wmvc_xss_clean($_GET['function']);
+		$page = '';
+		$function = '';
+
+		if ( isset( $_GET['page'] ) ) {
+			$page = sanitize_key( wp_unslash( $_GET['page'] ) );
+		}
+		if ( isset( $_GET['function'] ) ) {
+			$function = sanitize_key( wp_unslash( $_GET['function'] ) );
+		}
+
+		/**
+		 * Admin UI routes only. AJAX-only helpers must not be reachable here.
+		 */
+		$allowed_admin_actions = array(
+			'wde'                   => array( 'index', 'export_csv_installed' ),
+			'wde_used_widgets'      => array( 'index', 'general', 'export_csv_used_widgets', 'export_csv_used_widgets_general' ),
+			'wde_not_in_use'        => array( 'index', 'export_csv_not_in_use' ),
+			'wde_plugins_not_in_use'=> array( 'index', 'export_csv_plugins_not_in_use' ),
+			'wde_used_missing'      => array( 'index' ),
+			'wde_used_images'       => array( 'index' ),
+			'wde_used_templates'    => array( 'index' ),
+			'wde_settings'          => array( 'index' ),
+		);
+
+		if ( empty( $function ) ) {
+			$function = 'index';
+		}
+
+		if ( empty( $page )
+			|| ! isset( $allowed_admin_actions[ $page ] )
+			|| ! in_array( $function, $allowed_admin_actions[ $page ], true ) ) {
+			wp_die( '', 403 );
+		}
 
 		$Winter_MVC = new MVC_Loader(plugin_dir_path( __FILE__ ).'../');
 		$Winter_MVC->load_helper('basic');
-        $Winter_MVC->load_controller($page, $function, array());
+		$Winter_MVC->load_helper('security');
+		$Winter_MVC->load_controller( $page, $function, array(), $allowed_admin_actions[ $page ] );
 	}
 
     /**

@@ -3,8 +3,8 @@ Contributors: elementinvader,ivicad
 Donate link: elementinvader.com
 Tags: Elementor,Widgets,Speed,Detector,Elementor Addons
 Requires at least: 5.2
-Tested up to: 7.0
-Stable tag: 1.3.0
+Tested up to: 6.9
+Stable tag: 1.3.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,15 @@ There is website where yo ucan found compatible plugin version for your wp / PHP
 4. Detect Images Used in Elementor Structure Per Page
 
 == Changelog ==
+
+= 1.3.2 =
+* Security: require manage_options and restrict the AJAX/admin router allowlists
+* Security: validate widget names and capability/nonce on hide, unregister, settings, deactivate/activate, and CSV exports
+* Security: parameterize images/widgets search SQL; escape admin view output; enable TLS verify on sync API
+* Security: stop loading full wp_options into settings; harden field view includes and disabled-widget names
+
+= 1.3.1 =
+* Implement for Elementor 3.6 Deprecations
 
 = 1.3.0 =
 * New Freemius pacakge version

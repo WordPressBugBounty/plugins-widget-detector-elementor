@@ -3,7 +3,7 @@
 <div class="wrap wde-wrap">
 
     <h1 class="wp-heading-inline"><?php echo __('Used Elementor Widgets', 'w-d-e'); ?>
-    <a href="<?php echo admin_url("admin.php?page=wde_used_widgets&function=export_csv_used_widgets_general"); ?>" class="export_csv page-title-action <?php if ( !function_exists('wdep_fs') || !wdep_fs()->is_plan_or_trial('widgetdetectorelementorpropro') ) echo 'wde-pro'; ?>"><span class="dashicons dashicons-download"></span>&nbsp;&nbsp;<?php echo __('Export CSV','w-d-e')?></a></h1>
+    <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=wde_used_widgets&function=export_csv_used_widgets_general' ), 'wde_export_csv' ) ); ?>" class="export_csv page-title-action <?php if ( !function_exists('wdep_fs') || !wdep_fs()->is_plan_or_trial('widgetdetectorelementorpropro') ) echo 'wde-pro'; ?>"><span class="dashicons dashicons-download"></span>&nbsp;&nbsp;<?php echo __('Export CSV','w-d-e')?></a></h1>
     <br /><br />
 
     <ul class="subsubsub">
@@ -50,31 +50,31 @@
 
                         <td>
                             <?php if (isset($categories[0]) && isset($widget)) : ?>
-                                <?php echo $categories[0]; ?>
+                                <?php echo esc_html( $categories[0] ); ?>
                             <?php endif; ?>
                         </td>
 
                         <td>
-                            <?php if (isset($widget) && is_object($widget)) echo $widget->get_title();
-                            else echo __('Widget missing', 'w-d-e'); ?>
+                            <?php if (isset($widget) && is_object($widget)) echo esc_html( $widget->get_title() );
+                            else echo esc_html__( 'Widget missing', 'w-d-e' ); ?>
                         </td>
 
                         <td>
                             <?php if (isset($widget) && is_object($widget)) : ?>    
-                            <?php echo $widget->get_name(); ?>
+                            <?php echo esc_html( $widget->get_name() ); ?>
                             <?php elseif (isset($widget) && is_array($widget)) : ?> 
-                            <?php echo $widget['key']; ?>
+                            <?php echo esc_html( $widget['key'] ); ?>
                             <?php endif; ?>
                         </td>
 
                         <td>
                             <?php if (isset($widget) && is_object($widget)) : ?>
-                                <i class="<?php echo $widget->get_icon(); ?>"></i>
+                                <i class="<?php echo esc_attr( function_exists( 'wde_is_safe_css_class' ) ? wde_is_safe_css_class( $widget->get_icon() ) : $widget->get_icon() ); ?>"></i>
                             <?php endif; ?>
                         </td>
 
                         <td>
-                            <?php echo $plugin_name; ?>
+                            <?php echo esc_html( $plugin_name ); ?>
                         </td>
 
                     </tr>

@@ -16,7 +16,7 @@
  * Plugin Name:       Widget Detector for Elementor
  * Plugin URI:        https://elementdetector.com
  * Description:       Detect Which Elementor widgets Used on Pages, also not Used Widgets or Missing Widgets.
- * Version:           1.3.0
+ * Version:           1.3.2
  * Author:            ElementInvader & FreelancersTools (Ivica Delić)
  * Author URI:        https://elementinvader.com
  * License:           GPL-2.0+
@@ -24,7 +24,7 @@
  * Text Domain:       w-d-e
  * Domain Path:       /languages
  * 
- * Elementor tested up to: 3.24.7
+ * Elementor tested up to: 3.27.3
  * Elementor Pro tested up to: 3.26.7
  * 
  */
@@ -53,7 +53,7 @@ function wde_elementor_local_fail_load()
  * Start at version 1.0.0 and use SemVer - https://semver.org
  * Rename this for your plugin and update it as you release new versions.
  */
-define('WIDGET_DETECTOR_ELEMENTOR_VERSION', '1.3.0');
+define('WIDGET_DETECTOR_ELEMENTOR_VERSION', '1.3.2');
 define('WIDGET_DETECTOR_ELEMENTOR_NAME', 'wde');
 define('WIDGET_DETECTOR_ELEMENTOR_PATH', plugin_dir_path(__FILE__));
 define('WIDGET_DETECTOR_ELEMENTOR_URL', plugin_dir_url(__FILE__));

@@ -83,15 +83,20 @@ class Widget_Detector_Elementor_Modules_Reviews {
 	 *
 	 */
 	public static function ajax_handler() {
-		$args = wp_parse_args( $_REQUEST, array(
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+
+		$args = wp_parse_args( wp_unslash( $_REQUEST ), array(
 			'group'  => self::get_trigger_group(),
 			'code'   => self::get_trigger_code(),
 			'pri'    => self::get_current_trigger( 'pri' ),
 			'reason' => 'maybe_later',
 		) );
 
-		if ( ! wp_verify_nonce( $_REQUEST['nonce'], 'widget_detector_elementor_review_action' ) ) {
-			wp_send_json_error();
+		$nonce = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, 'widget_detector_elementor_review_action' ) ) {
+			wp_send_json_error( null, 403 );
 		}
 
 		try {

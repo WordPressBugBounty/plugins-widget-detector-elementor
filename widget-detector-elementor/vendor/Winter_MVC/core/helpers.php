@@ -1395,10 +1395,9 @@ function wmvc_download_file($url, $save_file_loc, $data = array())
         'Content-Type: multipart/form-data',
      ));
     
-    //Disable CURLOPT_SSL_VERIFYHOST and CURLOPT_SSL_VERIFYPEER by
-    //setting them to false.
-    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+    // Verify TLS certificates for outbound downloads.
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
     
     // Perform a cURL session 
     $result = curl_exec($ch); 
@@ -1408,9 +1407,6 @@ function wmvc_download_file($url, $save_file_loc, $data = array())
         //exit(curl_error($ch));
     }
 
-    // Closes a cURL session and frees all resources 
-    curl_close($ch); 
-    
     // Close file 
     fclose($fp); 
 
@@ -1455,15 +1451,13 @@ function wmvc_api_call($method, $url, $data, $headers = false){
     curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
     curl_setopt($curl, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
 
-    //Disable CURLOPT_SSL_VERIFYHOST and CURLOPT_SSL_VERIFYPEER by
-    //setting them to false.
-    curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
-    curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+    // Verify TLS certificates for outbound API calls.
+    curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+    curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
 
     // EXECUTE:
     $result = curl_exec($curl);
     if(!$result){return FALSE;}
-    curl_close($curl);
     return $result;
 }
 

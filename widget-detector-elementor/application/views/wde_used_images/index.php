@@ -49,8 +49,8 @@
 
     ?>
 
-        <h2><?php echo $page->post_title; ?> #<?php echo $page->ID; ?>, 
-        <?php echo $page->post_type; ?><?php if (count($images_list) == 0) : ?> - <?php echo __('Images not found', 'w-d-e'); ?><?php endif; ?></h2>
+        <h2><?php echo esc_html( $page->post_title ); ?> #<?php echo absint( $page->ID ); ?>, 
+        <?php echo esc_html( $page->post_type ); ?><?php if (count($images_list) == 0) : ?> - <?php echo __('Images not found', 'w-d-e'); ?><?php endif; ?></h2>
 
         <?php if (count($images_list) > 0) : 
             

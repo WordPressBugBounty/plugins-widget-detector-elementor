@@ -11,35 +11,36 @@ class Wde_used_images extends Winter_MVC_Controller {
 	{
         global $wpdb;
 
-        $search = '';
+        $search_sql  = '';
+        $search_args = array();
 
-        if(isset($_GET['s']))
-        {
-            $search = sanitize_text_field( $_GET['s'] );
-            if(!empty($search))
-            {
-                if(is_numeric($search))
-                {
-                    $search = "AND post_id = ".intval($search);
+        if ( isset( $_GET['s'] ) ) {
+            $search = sanitize_text_field( wp_unslash( $_GET['s'] ) );
+            if ( $search !== '' ) {
+                if ( is_numeric( $search ) ) {
+                    $search_sql    = 'AND post_id = %d';
+                    $search_args[] = (int) $search;
+                } else {
+                    $search_sql    = 'AND (post_title LIKE %s)';
+                    $search_args[] = '%' . $wpdb->esc_like( $search ) . '%';
                 }
-                else
-                {
-                    $search = "AND (post_title LIKE '%$search%')";
-                }
-                
             }
         }
 
         // get all posts
 
-        $sql = "SELECT COUNT(*) AS total_related_posts FROM $wpdb->posts 
+        $count_sql = "SELECT COUNT(*) AS total_related_posts FROM $wpdb->posts 
                             JOIN $wpdb->postmeta on $wpdb->posts.ID = $wpdb->postmeta.post_id
                             WHERE $wpdb->posts.post_status = 'publish' AND $wpdb->postmeta.meta_key = '_elementor_data' 
-                            $search
+                            $search_sql
                             ORDER BY $wpdb->posts.ID
-                            LIMIT 0,3"; 
+                            LIMIT 0,3";
 
-        $results = $wpdb->get_results($sql);
+        if ( ! empty( $search_args ) ) {
+            $results = $wpdb->get_results( $wpdb->prepare( $count_sql, $search_args ) );
+        } else {
+            $results = $wpdb->get_results( $count_sql );
+        }
 
         $total_related_posts = 0;
         if(isset($results[0]->total_related_posts))
@@ -48,7 +49,7 @@ class Wde_used_images extends Winter_MVC_Controller {
         $current_page = 1;
 
         if(isset($_GET['paged']))
-            $current_page = intval(wmvc_xss_clean($_GET['paged']));
+            $current_page = max( 1, intval( wp_unslash( $_GET['paged'] ) ) );
 
         $per_page = 20;
         $offset = $per_page*($current_page-1);
@@ -58,14 +59,15 @@ class Wde_used_images extends Winter_MVC_Controller {
         if(function_exists('wmvc_wp_paginate'))
             $this->data['pagination_output'] = wmvc_wp_paginate($total_related_posts, $per_page);
 
-        $sql = "SELECT * FROM $wpdb->posts 
+        $list_sql = "SELECT * FROM $wpdb->posts 
                             JOIN $wpdb->postmeta on $wpdb->posts.ID = $wpdb->postmeta.post_id
                             WHERE $wpdb->posts.post_status = 'publish' AND $wpdb->postmeta.meta_key = '_elementor_data' 
-                            $search
+                            $search_sql
                             ORDER BY $wpdb->posts.ID
-                            LIMIT $offset,$per_page"; 
+                            LIMIT %d,%d";
 
-        $posts = $wpdb->get_results($sql);
+        $list_args = array_merge( $search_args, array( $offset, $per_page ) );
+        $posts     = $wpdb->get_results( $wpdb->prepare( $list_sql, $list_args ) );
 
         $posts_list = array();
         $upload_dir = wp_get_upload_dir();
@@ -90,7 +92,7 @@ class Wde_used_images extends Winter_MVC_Controller {
                     }
                     else
                     {
-                        echo '<div class="notice notice-warning"><p>'._('Parsing elementor data issue on page:').' <a href="'.get_admin_url().'post.php?post='.$page->ID.'&action=edit">#'.$page->ID.', '.$page->post_title.'</a></p></div>';
+                        echo '<div class="notice notice-warning"><p>' . esc_html( _( 'Parsing elementor data issue on page:' ) ) . ' <a href="' . esc_url( get_admin_url() . 'post.php?post=' . absint( $page->ID ) . '&action=edit' ) . '">#' . absint( $page->ID ) . ', ' . esc_html( $page->post_title ) . '</a></p></div>';
 
                     }
                 }

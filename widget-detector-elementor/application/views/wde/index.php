@@ -3,7 +3,7 @@
 <div class="wrap wde-wrap">
 
 <h1 class="wp-heading-inline"><?php echo __('Installed Elementor Widgets','w-d-e'); ?>
-<a href="<?php echo admin_url("admin.php?page=wde&function=export_csv_installed"); ?>" class="export_csv page-title-action <?php if ( !function_exists('wdep_fs') || !wdep_fs()->is_plan_or_trial('widgetdetectorelementorpropro') ) echo 'wde-pro'; ?>"><span class="dashicons dashicons-download"></span>&nbsp;&nbsp;<?php echo __('Export CSV','w-d-e')?></a></h1>
+<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=wde&function=export_csv_installed' ), 'wde_export_csv' ) ); ?>" class="export_csv page-title-action <?php if ( !function_exists('wdep_fs') || !wdep_fs()->is_plan_or_trial('widgetdetectorelementorpropro') ) echo 'wde-pro'; ?>"><span class="dashicons dashicons-download"></span>&nbsp;&nbsp;<?php echo __('Export CSV','w-d-e')?></a></h1>
 <br /><br />
 <table class="wp-list-table widefat fixed striped table-view-list pages">
 <thead>
@@ -34,24 +34,24 @@
 
 <td>
 <?php if(isset($categories[0])): ?>
-    <?php echo $categories[0]; ?>
+    <?php echo esc_html( $categories[0] ); ?>
 <?php endif; ?>
 </td>
 
 <td>
-<?php echo $widget->get_title(); ?>
+<?php echo esc_html( $widget->get_title() ); ?>
 </td>
 
 <td>
-<?php echo $widget_key; ?>
+<?php echo esc_html( $widget_key ); ?>
 </td>
 
 <td>
-<i class="<?php echo $widget->get_icon(); ?>"></i>
+<i class="<?php echo esc_attr( function_exists( 'wde_is_safe_css_class' ) ? wde_is_safe_css_class( $widget->get_icon() ) : $widget->get_icon() ); ?>"></i>
 </td>
 
 <td>
-<?php echo $plugin_name; ?>
+<?php echo esc_html( $plugin_name ); ?>
 </td>
 
 </tr>

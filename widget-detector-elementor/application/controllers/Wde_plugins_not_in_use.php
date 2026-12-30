@@ -132,6 +132,7 @@ class Wde_plugins_not_in_use extends Winter_MVC_Controller {
 
     public function export_csv_plugins_not_in_use()
     {
+        wde_verify_export_request();
         ob_clean();
 
         if(!function_exists('wde_prepare_export'))

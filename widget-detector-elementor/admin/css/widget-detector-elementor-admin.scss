@@ -76,6 +76,11 @@
         outline: none !important;
         text-decoration: none;
         display: inline-block;
+        line-height: 1;
+        min-height: auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
     }
 
     .page-title-action:hover {

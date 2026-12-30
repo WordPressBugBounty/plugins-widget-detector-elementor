@@ -74,6 +74,7 @@ class Wde_index extends Winter_MVC_Controller {
 
     public function export_csv_installed()
     {
+        wde_verify_export_request();
         ob_clean();
 
         if(!function_exists('wde_prepare_export'))

@@ -13,6 +13,12 @@ class Wde_ajax extends Winter_MVC_Controller {
 
     public function sync_plugins()
     {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( '', 403 );
+        }
+
+        check_admin_referer( 'wde_sync_plugins', '_wpnonce' );
+
         $data = array('status' => 'failed', 'log' => __('No message returned', 'w-d-e'));
         $widget_keys = $this->input->post_get('widget_keys');
 
@@ -107,14 +113,21 @@ class Wde_ajax extends Winter_MVC_Controller {
                 {
                     $widget_details = $returned_widget_details[$widget_key];
 
-                    $data['log'].= __('For widget key: ', 'w-d-e').$widget_key.__(' we found real widget category and name: ', 'w-d-e').
-                                    $widget_details->widget_category.', '.
-                                    $widget_details->widget_title.__(' and plugin related: ', 'w-d-e').
-                                    $widget_details->plugin_name.'<br />';
+                    $category = isset( $widget_details->widget_category ) ? (string) $widget_details->widget_category : '';
+                    $title    = isset( $widget_details->widget_title ) ? (string) $widget_details->widget_title : '';
+                    $plugin   = isset( $widget_details->plugin_name ) ? (string) $widget_details->plugin_name : '';
+
+                    $data['log'] .= esc_html__( 'For widget key: ', 'w-d-e' ) . esc_html( $widget_key )
+                        . esc_html__( ' we found real widget category and name: ', 'w-d-e' )
+                        . esc_html( $category ) . ', ' . esc_html( $title )
+                        . esc_html__( ' and plugin related: ', 'w-d-e' )
+                        . esc_html( $plugin ) . '<br />';
                 }
                 else
                 {
-                    $data['log'].= __('For widget key: ', 'w-d-e').$widget_key.__(' we can\'t detect plugin related, please try to google if name is not recognisable', 'w-d-e').'<br />';
+                    $data['log'] .= esc_html__( 'For widget key: ', 'w-d-e' ) . esc_html( $widget_key )
+                        . esc_html__( ' we can\'t detect plugin related, please try to google if name is not recognisable', 'w-d-e' )
+                        . '<br />';
                 }
             }
 
@@ -177,25 +190,22 @@ class Wde_ajax extends Winter_MVC_Controller {
 
         // get all posts
 
-        $where_in_post_type = '';
-        if(isset($this->data['show_post_types'][0]))
-        {
-            $pt_join_text = array();
-            foreach($this->data['show_post_types'] as $post_type_value)
-            {
-                $pt_join_text[] = '\''.esc_sql($post_type_value).'\'';
-            }
-
-            $where_in_post_type = ' AND '.$wpdb->posts.'.post_type IN ('.join(',', $pt_join_text).') ';
-        }
+        $post_type_filter   = function_exists( 'wde_build_post_type_in_sql' )
+            ? wde_build_post_type_in_sql( $wpdb, isset( $this->data['show_post_types'] ) ? $this->data['show_post_types'] : array() )
+            : array( 'sql' => '', 'args' => array() );
+        $where_in_post_type = $post_type_filter['sql'];
 
         $sql = "SELECT * FROM $wpdb->posts 
         JOIN $wpdb->postmeta on $wpdb->posts.ID = $wpdb->postmeta.post_id
         WHERE $wpdb->posts.post_status = 'publish' AND $wpdb->postmeta.meta_key = '_elementor_data' $where_in_post_type 
         ORDER BY $wpdb->posts.ID
-        LIMIT 0,100"; 
+        LIMIT 0,100";
 
-        $posts = $wpdb->get_results($sql);
+        if ( ! empty( $post_type_filter['args'] ) ) {
+            $posts = $wpdb->get_results( $wpdb->prepare( $sql, $post_type_filter['args'] ) );
+        } else {
+            $posts = $wpdb->get_results( $sql );
+        }
 
         $posts_list = array();
         $plugins_list = array();
@@ -250,7 +260,69 @@ class Wde_ajax extends Winter_MVC_Controller {
         return $posts_list;
     }
 
+    /**
+     * Validate an Elementor widget name for hide/unregister mutations.
+     *
+     * Requires /^[a-z0-9_-]+$/ and, when Elementor's widgets manager is
+     * available, that the name is a registered widget type.
+     *
+     * @param string $el_name Widget name candidate.
+     * @return bool
+     */
+    private function is_valid_widget_el_name( $el_name ) {
+        if ( ! is_string( $el_name ) || $el_name === '' ) {
+            return false;
+        }
+
+        if ( ! preg_match( '/^[a-z0-9_-]+$/', $el_name ) ) {
+            return false;
+        }
+
+        if ( class_exists( '\Elementor\Plugin' ) ) {
+            $elements_manager = \Elementor\Plugin::instance()->widgets_manager;
+            if ( is_object( $elements_manager ) && method_exists( $elements_manager, 'get_widget_types' ) ) {
+                $existing_widgets = $elements_manager->get_widget_types();
+                if ( ! is_array( $existing_widgets ) || ! isset( $existing_widgets[ $el_name ] ) ) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Parse and validate one or more comma-separated widget names.
+     *
+     * @param string $el_name Raw request value.
+     * @return array|false List of valid names, or false on failure.
+     */
+    private function parse_valid_widget_el_names( $el_name ) {
+        if ( ! is_string( $el_name ) || $el_name === '' ) {
+            return false;
+        }
+
+        $parts = array_filter( array_map( 'trim', explode( ',', $el_name ) ), 'strlen' );
+        if ( empty( $parts ) ) {
+            return false;
+        }
+
+        $valid = array();
+        foreach ( $parts as $el ) {
+            if ( ! $this->is_valid_widget_el_name( $el ) ) {
+                return false;
+            }
+            $valid[] = $el;
+        }
+
+        return $valid;
+    }
+
     public function hidder_el(){
+
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( '', 403 );
+        }
 
         // Check _wpnonce
         check_admin_referer( 'wde_hidder_el', '_wpnonce' );
@@ -270,35 +342,41 @@ class Wde_ajax extends Winter_MVC_Controller {
         if(empty($el_name) || (empty($set_status) && $set_status!=0)) {
             $data['popup_text_error'] = __('Field el_name and set_status are required', 'w-d-e');
         } else {
-            $elements = get_option(WDE_HIDDER_OPTION_KEY);
-            if(empty($elements)) 
-                $elements = array();
-
-            if(stripos($el_name, ',') !== FALSE) {
-                if($set_status == 1) {
-                    foreach (explode(',',$el_name) as $el) {
-                        $elements[$el] = 1;
-                    }
-                    $data['popup_text_success'] = __('Elements hiden', 'w-d-e');
-                } else {
-                    foreach (explode(',',$el_name) as $el) {
-                        unset($elements[$el]);
-                    }
-                    $data['popup_text_success'] = __('Elements unhiden', 'w-d-e');
-                }
+            $valid_names = $this->parse_valid_widget_el_names( $el_name );
+            if ( false === $valid_names ) {
+                $data['popup_text_error'] = __('Invalid el_name', 'w-d-e');
             } else {
-                if($set_status == 1) {
-                    $elements[$el_name] = 1;
-                    $data['popup_text_success'] = $el_name. ' '.__('hiden', 'w-d-e');
-                } else {
-                    unset($elements[$el_name]);
-                    $data['popup_text_success'] = $el_name. ' '.__('unhiden', 'w-d-e');
-                }
-            }
+                $elements = get_option(WDE_HIDDER_OPTION_KEY);
+                if(empty($elements)) 
+                    $elements = array();
 
-            update_option(WDE_HIDDER_OPTION_KEY, $elements);
-           
-            $data['success'] = true;
+                if(count($valid_names) > 1) {
+                    if($set_status == 1) {
+                        foreach ( $valid_names as $el ) {
+                            $elements[$el] = 1;
+                        }
+                        $data['popup_text_success'] = __('Elements hiden', 'w-d-e');
+                    } else {
+                        foreach ( $valid_names as $el ) {
+                            unset($elements[$el]);
+                        }
+                        $data['popup_text_success'] = __('Elements unhiden', 'w-d-e');
+                    }
+                } else {
+                    $single = $valid_names[0];
+                    if($set_status == 1) {
+                        $elements[$single] = 1;
+                        $data['popup_text_success'] = $single. ' '.__('hiden', 'w-d-e');
+                    } else {
+                        unset($elements[$single]);
+                        $data['popup_text_success'] = $single. ' '.__('unhiden', 'w-d-e');
+                    }
+                }
+
+                update_option(WDE_HIDDER_OPTION_KEY, $elements);
+               
+                $data['success'] = true;
+            }
         }
 
         do_action('wde/ajax/hidder_el');
@@ -309,6 +387,10 @@ class Wde_ajax extends Winter_MVC_Controller {
 
         /* check on pro */
         if(!function_exists('wde_prepare_export')) return false;
+
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( '', 403 );
+        }
 
         // Check _wpnonce
         check_admin_referer( 'wde_unregister_el', '_wpnonce' );
@@ -328,35 +410,41 @@ class Wde_ajax extends Winter_MVC_Controller {
         if(empty($el_name) || (empty($set_status) && $set_status!=0)) {
             $data['popup_text_error'] = __('Field el_name and set_status are required', 'w-d-e');
         } else {
-            $elements = get_option(WDE_UNREGISTER_OPTION_KEY);
-            if(empty($elements)) 
-                $elements = array();
-
-            if(stripos($el_name, ',') !== FALSE) {
-                if($set_status == 1) {
-                    foreach (explode(',',$el_name) as $el) {
-                        $elements[$el] = 1;
-                    }
-                    $data['popup_text_success'] = __('Elements unregister', 'w-d-e');
-                } else {
-                    foreach (explode(',',$el_name) as $el) {
-                        unset($elements[$el]);
-                    }
-                    $data['popup_text_success'] = __('Elements registered', 'w-d-e');
-                }
+            $valid_names = $this->parse_valid_widget_el_names( $el_name );
+            if ( false === $valid_names ) {
+                $data['popup_text_error'] = __('Invalid el_name', 'w-d-e');
             } else {
-                if($set_status == 1) {
-                    $elements[$el_name] = 1;
-                    $data['popup_text_success'] = $el_name. ' '.__('unregister', 'w-d-e');
-                } else {
-                    unset($elements[$el_name]);
-                    $data['popup_text_success'] = $el_name. ' '.__('registered', 'w-d-e');
-                }
-            }
+                $elements = get_option(WDE_UNREGISTER_OPTION_KEY);
+                if(empty($elements)) 
+                    $elements = array();
 
-            update_option(WDE_UNREGISTER_OPTION_KEY, $elements);
-           
-            $data['success'] = true;
+                if(count($valid_names) > 1) {
+                    if($set_status == 1) {
+                        foreach ( $valid_names as $el ) {
+                            $elements[$el] = 1;
+                        }
+                        $data['popup_text_success'] = __('Elements unregister', 'w-d-e');
+                    } else {
+                        foreach ( $valid_names as $el ) {
+                            unset($elements[$el]);
+                        }
+                        $data['popup_text_success'] = __('Elements registered', 'w-d-e');
+                    }
+                } else {
+                    $single = $valid_names[0];
+                    if($set_status == 1) {
+                        $elements[$single] = 1;
+                        $data['popup_text_success'] = $single. ' '.__('unregister', 'w-d-e');
+                    } else {
+                        unset($elements[$single]);
+                        $data['popup_text_success'] = $single. ' '.__('registered', 'w-d-e');
+                    }
+                }
+
+                update_option(WDE_UNREGISTER_OPTION_KEY, $elements);
+               
+                $data['success'] = true;
+            }
         }
 
         do_action('wde/ajax/hidder_el');

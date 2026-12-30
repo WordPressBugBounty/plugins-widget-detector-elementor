@@ -18,13 +18,13 @@ class Wde_used_widgets extends Winter_MVC_Controller {
         $this->data['show_post_types'] = array();
 
         if(isset($_GET['show_categories']))
-            $this->data['show_categories'] = wmvc_xss_clean_array($_GET['show_categories']);
+            $this->data['show_categories'] = wde_sanitize_widget_name_list( wp_unslash( $_GET['show_categories'] ) );
 
         if(isset($_GET['show_widgets']))
-            $this->data['show_widgets'] = wmvc_xss_clean_array($_GET['show_widgets']);
+            $this->data['show_widgets'] = wde_sanitize_widget_name_list( wp_unslash( $_GET['show_widgets'] ) );
 
         if(isset($_GET['show_post_types']))
-            $this->data['show_post_types'] = wmvc_xss_clean_array($_GET['show_post_types']);
+            $this->data['show_post_types'] = wde_sanitize_post_type_list( wp_unslash( $_GET['show_post_types'] ) );
 
         // get existing widgets
 
@@ -153,36 +153,22 @@ class Wde_used_widgets extends Winter_MVC_Controller {
 
         // get all posts
 
-        $where_in_post_type = '';
-        if(isset($this->data['show_post_types'][0]))
-        {
-            $pt_join_text = array();
-            foreach($this->data['show_post_types'] as $post_type_value)
-            {
-                $pt_join_text[] = '\''.esc_sql($post_type_value).'\'';
-            }
+        $post_type_filter = wde_build_post_type_in_sql( $wpdb, $this->data['show_post_types'] );
+        $widget_filter    = wde_build_widget_like_sql( $wpdb, $this->data['show_widgets'] );
+        $where_in_post_type = $post_type_filter['sql'];
+        $where_in_widgets   = $widget_filter['sql'];
+        $filter_args        = array_merge( $post_type_filter['args'], $widget_filter['args'] );
 
-            $where_in_post_type = ' AND '.$wpdb->posts.'.post_type IN ('.join(',', $pt_join_text).') ';
-        }
-
-        $where_in_widgets = '';
-        if(isset($this->data['show_widgets'][0]))
-        {
-            $pt_join_text = array();
-            foreach($this->data['show_widgets'] as $widget_key_sel)
-            {
-                $pt_join_text[] = $wpdb->postmeta.".meta_value LIKE '%\"".esc_sql($widget_key_sel)."%' ";
-            }
-
-            $where_in_widgets = ' AND ( '.join(' OR ', $pt_join_text).' ) ';
-        }
-
-        $sql = "SELECT COUNT(*) AS total_related_posts FROM $wpdb->posts 
+        $count_sql = "SELECT COUNT(*) AS total_related_posts FROM $wpdb->posts 
                             JOIN $wpdb->postmeta on $wpdb->posts.ID = $wpdb->postmeta.post_id
                             WHERE $wpdb->posts.post_status = 'publish' AND $wpdb->postmeta.meta_key = '_elementor_data' $where_in_post_type $where_in_widgets
-                            ORDER BY $wpdb->posts.ID"; 
+                            ORDER BY $wpdb->posts.ID";
 
-        $results = $wpdb->get_results($sql);
+        if ( ! empty( $filter_args ) ) {
+            $results = $wpdb->get_results( $wpdb->prepare( $count_sql, $filter_args ) );
+        } else {
+            $results = $wpdb->get_results( $count_sql );
+        }
 
         $total_related_posts = 0;
         if(isset($results[0]->total_related_posts))
@@ -191,7 +177,7 @@ class Wde_used_widgets extends Winter_MVC_Controller {
         $current_page = 1;
 
         if(isset($_GET['paged']))
-            $current_page = intval(wmvc_xss_clean($_GET['paged']));
+            $current_page = max( 1, intval( wp_unslash( $_GET['paged'] ) ) );
 
         $per_page = 100;
         $offset = $per_page*($current_page-1);
@@ -201,13 +187,14 @@ class Wde_used_widgets extends Winter_MVC_Controller {
         if(function_exists('wmvc_wp_paginate'))
             $this->data['pagination_output'] = wmvc_wp_paginate($total_related_posts, $per_page);
 
-        $sql = "SELECT * FROM $wpdb->posts 
+        $list_sql = "SELECT * FROM $wpdb->posts 
                             JOIN $wpdb->postmeta on $wpdb->posts.ID = $wpdb->postmeta.post_id
                             WHERE $wpdb->posts.post_status = 'publish' AND $wpdb->postmeta.meta_key = '_elementor_data' $where_in_post_type $where_in_widgets
                             ORDER BY $wpdb->posts.ID
-                            LIMIT $offset,$per_page"; 
+                            LIMIT %d,%d";
 
-        $posts = $wpdb->get_results($sql);
+        $list_args = array_merge( $filter_args, array( $offset, $per_page ) );
+        $posts     = $wpdb->get_results( $wpdb->prepare( $list_sql, $list_args ) );
 
         $posts_list = array();
         $plugins_list = array();
@@ -305,12 +292,15 @@ class Wde_used_widgets extends Winter_MVC_Controller {
                         if (!in_array($widget_key,$this->data['show_widgets'])) continue;
                     }
 
-                    if (!empty($_GET['s'])) {
+                    if ( ! empty( $_GET['s'] ) ) {
+                        $search_term = sanitize_text_field( wp_unslash( $_GET['s'] ) );
                         if (
-                            strpos($widget_key, $_GET['s']) === FALSE &&
-                            strpos(isset($categories[0]) ? $categories[0] : '', $_GET['s']) === FALSE &&
-                            strpos($widget->get_title(), $_GET['s']) === FALSE
-                        ) continue;
+                            strpos( $widget_key, $search_term ) === FALSE &&
+                            strpos( isset( $categories[0] ) ? $categories[0] : '', $search_term ) === FALSE &&
+                            strpos( $widget->get_title(), $search_term ) === FALSE
+                        ) {
+                            continue;
+                        }
                     }
 
                     if(isset($widget))
@@ -333,7 +323,7 @@ class Wde_used_widgets extends Winter_MVC_Controller {
         $this->data['posts_list'] = $posts_list;
         $this->data['plugins_list'] = $plugins_list;
 
-        // export url generate
+        // export url generate (nonce-protected)
 
         $url ='admin.php';
         $qs_parameters = wmvc_xss_clean( $_GET );
@@ -342,7 +332,7 @@ class Wde_used_widgets extends Winter_MVC_Controller {
         $qs_part = http_build_query($qs_parameters);
         $url.='?'.$qs_part;
 
-        $this->data['export_url'] = $url;
+        $this->data['export_url'] = wp_nonce_url( $url, 'wde_export_csv' );
 
         // Load view
         $this->load->view('wde_used_widgets/index', $this->data);
@@ -355,15 +345,16 @@ class Wde_used_widgets extends Winter_MVC_Controller {
         // prepare post
 
         $this->data['show_categories'] = $this->data['show_widgets'] = array();
+        $this->data['show_post_types'] = array();
 
         if(isset($_GET['show_categories']))
-            $this->data['show_categories'] = wmvc_xss_clean_array($_GET['show_categories']);
+            $this->data['show_categories'] = wde_sanitize_widget_name_list( wp_unslash( $_GET['show_categories'] ) );
 
         if(isset($_GET['show_widgets']))
-            $this->data['show_widgets'] = wmvc_xss_clean_array($_GET['show_widgets']);
+            $this->data['show_widgets'] = wde_sanitize_widget_name_list( wp_unslash( $_GET['show_widgets'] ) );
 
         if(isset($_GET['show_post_types']))
-            $this->data['show_post_types'] = wmvc_xss_clean_array($_GET['show_post_types']);
+            $this->data['show_post_types'] = wde_sanitize_post_type_list( wp_unslash( $_GET['show_post_types'] ) );
 
         // get existing widgets
 
@@ -418,7 +409,7 @@ class Wde_used_widgets extends Winter_MVC_Controller {
         $current_page = 1;
 
         if(isset($_GET['paged']))
-            $current_page = intval(wmvc_xss_clean($_GET['paged']));
+            $current_page = max( 1, intval( wp_unslash( $_GET['paged'] ) ) );
 
         $per_page = 100;
         $offset = $per_page*($current_page-1);
@@ -432,9 +423,9 @@ class Wde_used_widgets extends Winter_MVC_Controller {
                             JOIN $wpdb->postmeta on $wpdb->posts.ID = $wpdb->postmeta.post_id
                             WHERE $wpdb->posts.post_status = 'publish' AND $wpdb->postmeta.meta_key = '_elementor_data' 
                             ORDER BY $wpdb->posts.ID
-                            LIMIT $offset,$per_page"; 
+                            LIMIT %d,%d";
 
-        $posts = $wpdb->get_results($sql);
+        $posts = $wpdb->get_results( $wpdb->prepare( $sql, $offset, $per_page ) );
 
         $posts_list = array();
 
@@ -527,6 +518,7 @@ class Wde_used_widgets extends Winter_MVC_Controller {
     
     public function export_csv_used_widgets_general()
     {
+        wde_verify_export_request();
         ob_clean();
 
         if(!function_exists('wde_prepare_export'))
@@ -603,6 +595,7 @@ class Wde_used_widgets extends Winter_MVC_Controller {
 
     public function export_csv_used_widgets()
     {
+        wde_verify_export_request();
         ob_clean();
 
         if(!function_exists('wde_prepare_export'))

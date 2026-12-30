@@ -8,6 +8,7 @@
     <div class="wde-body">
 
         <form method="post" action="" novalidate="novalidate">
+            <?php wp_nonce_field( 'wde_settings_save' ); ?>
 
             <div class="postbox" style="display: block;">
                 <div class="postbox-header">

@@ -19,9 +19,15 @@ class Wde_not_in_use extends Winter_MVC_Controller {
 
         if(isset($_POST['action']) && $_POST['action'] == 'deactivate' && isset($_POST['widgets']))
         {
-            if(array($_POST['widgets']))
+            if ( ! current_user_can( 'manage_options' ) ) {
+                wp_die( '', 403 );
+            }
+            check_admin_referer( 'wde_not_in_use_widgets' );
+
+            $widgets_posted = wde_sanitize_widget_name_list( wp_unslash( $_POST['widgets'] ) );
+            if ( ! empty( $widgets_posted ) )
             {
-                foreach($_POST['widgets'] as $widget_selected)
+                foreach ( $widgets_posted as $widget_selected )
                 {
                     if(!isset($disabled_widgets[$widget_selected]))
                     {
@@ -35,9 +41,15 @@ class Wde_not_in_use extends Winter_MVC_Controller {
 
         if(isset($_POST['action']) && $_POST['action'] == 'activate' && isset($_POST['widgets']))
         {
-            if(array($_POST['widgets']))
+            if ( ! current_user_can( 'manage_options' ) ) {
+                wp_die( '', 403 );
+            }
+            check_admin_referer( 'wde_not_in_use_widgets' );
+
+            $widgets_posted = wde_sanitize_widget_name_list( wp_unslash( $_POST['widgets'] ) );
+            if ( ! empty( $widgets_posted ) )
             {
-                foreach($_POST['widgets'] as $widget_selected)
+                foreach ( $widgets_posted as $widget_selected )
                 {
                     if(isset($disabled_widgets[$widget_selected]))
                     {
@@ -164,6 +176,7 @@ class Wde_not_in_use extends Winter_MVC_Controller {
 
     public function export_csv_not_in_use()
     {
+        wde_verify_export_request();
         ob_clean();
 
         if(!function_exists('wde_prepare_export'))

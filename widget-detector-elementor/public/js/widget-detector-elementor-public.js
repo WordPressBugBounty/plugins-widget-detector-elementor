@@ -182,8 +182,8 @@ const wde_get_styles = () => {
             if(this.parentElement.parentElement.classList.contains('elementor-section') || this.parentElement.parentElement.classList.contains('elementor-column')) {
 
             } else {
-                if(el.find('.elementor-button-wrapper >*:first-child').length) {
-                    el = el.find('.elementor-button-wrapper >*:first-child');
+                if(el.find('.elementor-button >*:first-child').length) {
+                    el = el.find('.elementor-button >*:first-child');
                 } else if(el.find('>*:first-child').length) {
                     el = el.find('>*:first-child');
                 } 
@@ -192,31 +192,69 @@ const wde_get_styles = () => {
             hint_box.html(generate_hint(el.get(0))).removeClass('w_d_e_hidden');
             hint_box.parent().parent().attr('style', 'z-index: 99999999999 !important;');
             copy_style(hint_box.find('.copy_style'));
-        } else {
-            jQuery('.w_d_e_el_hint_box').addClass('w_d_e_hidden');
-        }
-    })
-      
-    jQuery('.w_d_e_el_copy_css').off().on('click', function(e){
-        if(jQuery(this).parent().parent().find('.elementor-widget-container').length) {
-            var el = jQuery(this).parent().parent().find('.elementor-widget-container');
+        }  else if(jQuery(this).parent().parent().hasClass('elementor-element')) {
+
+            var el = jQuery(this).parent().parent();
             if(this.parentElement.parentElement.classList.contains('elementor-section') || this.parentElement.parentElement.classList.contains('elementor-column')) {
 
             } else {
-                if(el.find('.elementor-button-wrapper >*:first-child').length) {
-                    el = el.find('.elementor-button-wrapper >*:first-child');
+                if(el.find('.elementor-button >*:first-child').length) {
+                    el = el.find('.elementor-button >*:first-child');
                 } else if(el.find('>*:first-child').length) {
                     el = el.find('>*:first-child');
                 } 
             }
 
-            while (el && (el.tagName.toUpperCase() === 'STYLE' || el.tagName.toUpperCase() === 'SCRIPT')){
+            hint_box.html(generate_hint(el.get(0))).removeClass('w_d_e_hidden');
+            hint_box.parent().parent().attr('style', 'z-index: 99999999999 !important;');
+            copy_style(hint_box.find('.copy_style'));
+        } 
+        else {
+            jQuery('.w_d_e_el_hint_box').addClass('w_d_e_hidden');
+        }
+    })
+
+    jQuery('.w_d_e_el_copy_css').off().on('click', function(e){
+
+        /* deprecated in elementor 3.60  */
+        if(jQuery(this).parent().parent().find('.elementor-widget-container').length) {
+            var el = jQuery(this).parent().parent().find('.elementor-widget-container');
+            if(this.parentElement.parentElement.classList.contains('elementor-section') || this.parentElement.parentElement.classList.contains('elementor-column')) {
+
+            } else {
+                if(el.find('.elementor-button >*:first-child').length) {
+                    el = el.find('.elementor-button >*:first-child');
+                } else if(el.find('>*:first-child').length) {
+                    el = el.find('>*:first-child');
+                } 
+            }
+
+            while (el && (el.get(0).tagName.toUpperCase() === 'STYLE' || el.get(0).tagName.toUpperCase() === 'SCRIPT')){
                 el = el.next();
             }
 
             navigator.clipboard.writeText(generate_hint_clipboard(el.get(0)));
             wde_log_notify('Added in clipboard');
-        } 
+
+        } else if(jQuery(this).parent().parent().hasClass('elementor-element')) {
+            var el = jQuery(this).parent().parent();
+            if(this.parentElement.parentElement.classList.contains('elementor-section') || this.parentElement.parentElement.classList.contains('elementor-column')) {
+
+            } else {
+                if(el.find('.elementor-button >*:first-child').length) {
+                    el = el.find('.elementor-button >*:first-child');
+                } else if(el.find('>*:first-child').length) {
+                    el = el.find('>*:first-child');
+                } 
+            }
+
+            while (el && (el.get(0).tagName.toUpperCase() === 'STYLE' || el.get(0).tagName.toUpperCase() === 'SCRIPT')){
+                el = el.next();
+            }
+
+            navigator.clipboard.writeText(generate_hint_clipboard(el.get(0)));
+            wde_log_notify('Added in clipboard');
+        }
     })
 
     generate_hint_all = (el) => {

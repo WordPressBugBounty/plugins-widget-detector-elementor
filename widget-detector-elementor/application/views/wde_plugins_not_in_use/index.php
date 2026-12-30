@@ -3,7 +3,7 @@
 <div class="wrap wde-wrap">
 
 <h1 class="wp-heading-inline"><?php echo __('Elementor Plugins usage on published posts/pages','w-d-e'); ?>
-<a href="<?php echo admin_url("admin.php?page=wde_plugins_not_in_use&function=export_csv_plugins_not_in_use"); ?>" class="export_csv page-title-action <?php if ( !function_exists('wdep_fs') || !wdep_fs()->is_plan_or_trial('widgetdetectorelementorpropro') ) echo 'wde-pro'; ?>"><span class="dashicons dashicons-download"></span>&nbsp;&nbsp;<?php echo __('Export CSV','w-d-e')?></a></h1>
+<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=wde_plugins_not_in_use&function=export_csv_plugins_not_in_use' ), 'wde_export_csv' ) ); ?>" class="export_csv page-title-action <?php if ( !function_exists('wdep_fs') || !wdep_fs()->is_plan_or_trial('widgetdetectorelementorpropro') ) echo 'wde-pro'; ?>"><span class="dashicons dashicons-download"></span>&nbsp;&nbsp;<?php echo __('Export CSV','w-d-e')?></a></h1>
 <br />
 <p class="alert alert-info"><?php echo __('This tool only checking widgets usage time, so some noted plugins still may be used because of different reasons like extensions or other functionalities', 'w-d-e'); ?></p><br /><br />
 <table class="wp-list-table widefat fixed striped table-view-list pages">

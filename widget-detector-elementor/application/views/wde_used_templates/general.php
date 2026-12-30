@@ -30,11 +30,11 @@
                     <tr>
 
                         <td>
-                            <?php echo $template; ?>
+                            <?php echo esc_html( $template ); ?>
                         </td>
 
                         <td>
-                            <?php echo $post->post_title; ?>
+                            <?php echo esc_html( $post->post_title ); ?>
                         </td>
 
                     </tr>

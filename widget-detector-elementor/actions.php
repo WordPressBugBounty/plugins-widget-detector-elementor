@@ -15,6 +15,9 @@ add_action('elementor/widgets/register', function($widgets_manager){
 				
 		if(!empty($selected_widgets)){			
 			foreach ( $selected_widgets as $el_name => $val ) {
+                if ( ! is_string( $el_name ) || ! preg_match( '/^[a-z0-9_-]+$/', $el_name ) ) {
+                    continue;
+                }
 				//$elementor->widgets_manager->unregister( $el_name );
                 $widgets_manager->unregister( $el_name );
 			}
@@ -29,8 +32,21 @@ add_action( 'wp_enqueue_scripts', function(){
 
     if(empty($selected_widgets)) return;
     $selected_widgets = array_keys($selected_widgets);
-    array_walk($selected_widgets,function(&$item1){$item1 = '[data-widget_type="'.$item1.'.default"]';});
-    $custom_css = join(',',$selected_widgets).'{display: none !important}';
+
+    $selectors = array();
+    foreach ( $selected_widgets as $widget_name ) {
+        // Skip malformed / injected names so they cannot break out of the CSS selector.
+        if ( ! is_string( $widget_name ) || ! preg_match( '/^[a-z0-9_-]+$/', $widget_name ) ) {
+            continue;
+        }
+        $selectors[] = '[data-widget_type="' . $widget_name . '.default"]';
+    }
+
+    if ( empty( $selectors ) ) {
+        return;
+    }
+
+    $custom_css = join( ',', $selectors ) . '{display: none !important}';
     wp_add_inline_style( 'widget-detector-elementor', $custom_css );
 
 } );

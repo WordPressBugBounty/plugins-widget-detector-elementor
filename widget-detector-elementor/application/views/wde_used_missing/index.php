@@ -22,7 +22,7 @@
 
 
 <td>
-<?php echo $widget_key; ?>
+<?php echo esc_html( $widget_key ); ?>
 </td>
 
 
@@ -66,22 +66,23 @@ jQuery(document).ready(function($) {
 
         // Assign handlers immediately after making the request,
         // and remember the jqxhr object for this request
-        var jqxhr = $.post( "<?php echo admin_url('admin-ajax.php?action=elementdetector_action&function=sync_plugins&page=wde_ajax'); ?>", {'widget_keys': widget_keys}, function(data) {
+        var jqxhr = $.post( "<?php echo admin_url('admin-ajax.php?action=elementdetector_action&function=sync_plugins&page=wde_ajax'); ?>", {'widget_keys': widget_keys, '_wpnonce': '<?php echo esc_js( wp_create_nonce( 'wde_sync_plugins' ) ); ?>'}, function(data) {
 
             if(data.status == 'success')
             {
-                $('div#log_place').append(data.log);
+                // Server already HTML-escapes remote fields; only allow trusted <br /> separators.
+                $('div#log_place').html(data.log);
             }
             else
             {
-                $('div#log_place').append(data + '<br />');
+                $('div#log_place').text(typeof data === 'string' ? data : 'Error');
             }
         })
         .done(function(data) {
             //alert( "second success" );
         })
         .fail(function(data) {
-            $('div#log_place').append("Error: " + data + '<br />');
+            $('div#log_place').text('Error');
         })
         .always(function(data) {
             //alert( "finished" );

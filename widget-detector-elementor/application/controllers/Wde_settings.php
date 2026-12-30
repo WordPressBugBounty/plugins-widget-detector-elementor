@@ -18,6 +18,11 @@ class Wde_settings extends Winter_MVC_Controller {
 
         if($this->form->run($this->data['fields']))
         {
+            if ( ! current_user_can( 'manage_options' ) ) {
+                wp_die( '', 403 );
+            }
+            check_admin_referer( 'wde_settings_save' );
+
             // Save procedure for basic data
     
             $data = $this->settings_m->prepare_data($this->input->post(), $this->data['fields']);
@@ -38,12 +43,11 @@ class Wde_settings extends Winter_MVC_Controller {
                 
         }
 
-        // fetch data, after update/insert to get updated last data
-        $fields_data = $this->settings_m->get();
-
-        foreach($fields_data as $field)
-        {
-            $this->data['db_data'][$field->option_name] = $field->option_value;
+        // Fetch only known settings keys (never load the entire wp_options table).
+        $this->data['db_data'] = array();
+        foreach ( $this->data['fields'] as $field_def ) {
+            $field_key = is_array( $field_def ) ? $field_def['field'] : $field_def->field;
+            $this->data['db_data'][ $field_key ] = get_option( $field_key );
         }
 
         $this->load->view('wde_settings/index', $this->data);

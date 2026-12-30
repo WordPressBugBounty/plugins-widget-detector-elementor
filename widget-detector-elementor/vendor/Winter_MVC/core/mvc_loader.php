@@ -88,7 +88,7 @@ class MVC_Loader {
             require_once $file;
     }
 
-    public function load_controller($class, $method = '', $params = array())
+    public function load_controller($class, $method = '', $params = array(), $allowed_methods = null)
     {
         if(empty($this->plugin_directory))
         {
@@ -123,7 +123,19 @@ class MVC_Loader {
             if(empty($method))
                 $method = 'index';
 
+            // When an allowlist is provided, only call listed methods.
+            if ( is_array( $allowed_methods ) ) {
+                $method = sanitize_key( $method );
+                if ( ! in_array( $method, $allowed_methods, true ) ) {
+                    echo esc_html__( 'Method not allowed.', 'w-d-e' );
+                    return;
+                }
+            }
 
+            if ( ! is_callable( array( $this->controllers_repository[$class], $method ) ) ) {
+                echo esc_html__( 'Method not found.', 'w-d-e' );
+                return;
+            }
 
             return call_user_func_array(array($this->controllers_repository[$class], $method), $params);
                 
@@ -139,8 +151,7 @@ class MVC_Loader {
 
     public function view($view_file, &$data, $output = TRUE)
     {
-
-        if(!empty($this->plugin_directory)) {
+        if(!empty($this->plugin_directory) && basename($this->plugin_directory) != '..') {
             $plugin = basename($this->plugin_directory);
         } else {
             $plugin = basename( plugin_dir_path(  dirname( __FILE__ , 3 ) ) );

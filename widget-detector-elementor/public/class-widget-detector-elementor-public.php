@@ -185,6 +185,9 @@ class Widget_Detector_Elementor_Public {
 				
 		if(!empty($disabled_widgets) && is_array($disabled_widgets)){			
 			foreach ( $disabled_widgets as $key => $widget ) {
+				if ( ! is_string( $widget ) || ! preg_match( '/^[a-z0-9_-]+$/', $widget ) ) {
+					continue;
+				}
 				$elementor->widgets_manager->unregister( $widget );
 			}
 		}
